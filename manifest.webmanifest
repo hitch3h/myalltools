@@ -1,0 +1,17 @@
+{
+  "name": "MyAllTools",
+  "short_name": "MyAllTools",
+  "description": "All Your Tools In One Place - Free, Fast, Private.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/assets/aistudio/354e1a20-f73e-11f1-9b8f-9df2fb38d813_1dc74947.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
