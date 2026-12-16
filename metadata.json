@@ -1,0 +1,6 @@
+{
+  "name": "MyAllTools",
+  "description": "All Your Tools In One Place - Free, Fast, Private.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
