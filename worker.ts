@@ -126,11 +126,12 @@ export default {
     if (status === 200 && isLongCachePath(url.pathname)) {
       headers.set('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (url.pathname === '/sw.js') {
-      headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+      headers.set('Cache-Control', 'no-store, max-age=0, must-revalidate');
     } else if (
       status === 200 &&
       (url.pathname === '/sitemap.xml' ||
         url.pathname === '/robots.txt' ||
+        url.pathname === '/ads.txt' ||
         url.pathname === '/manifest.webmanifest' ||
         url.pathname === '/favicon.ico')
     ) {

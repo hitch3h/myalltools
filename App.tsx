@@ -32,7 +32,7 @@ export default function App() {
   );
 
   const route = parsePathname(pathname);
-  const ui = UI_STRINGS[route.lang];
+  const ui = UI_STRINGS[route.lang] || UI_STRINGS.en;
 
   useEffect(() => {
     const onPopState = () => setPathname(window.location.pathname);
@@ -44,7 +44,11 @@ export default function App() {
     if (window.location.pathname !== nextPath) {
       window.history.pushState({}, '', nextPath);
       setPathname(nextPath);
-      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      try {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } catch {
+        window.scrollTo(0, 0);
+      }
     }
   }, []);
 
@@ -71,10 +75,18 @@ export default function App() {
       const next = !prev;
       if (next) {
         document.documentElement.classList.add('dark');
-        localStorage.setItem('myalltools-theme', 'dark');
+        try {
+          localStorage.setItem('myalltools-theme', 'dark');
+        } catch {
+          // ignore restricted storage
+        }
       } else {
         document.documentElement.classList.remove('dark');
-        localStorage.setItem('myalltools-theme', 'light');
+        try {
+          localStorage.setItem('myalltools-theme', 'light');
+        } catch {
+          // ignore restricted storage
+        }
       }
       return next;
     });
@@ -82,88 +94,92 @@ export default function App() {
 
   // Update HTML lang, dir, title, meta tags, canonical, hreflang, and WebApplication JSON-LD
   useEffect(() => {
-    const meta = getPageSeoMeta(pathname);
-    document.documentElement.lang = meta.lang;
-    document.documentElement.dir = meta.dir;
+    try {
+      const meta = getPageSeoMeta(pathname);
+      document.documentElement.lang = meta.lang;
+      document.documentElement.dir = meta.dir;
 
-    const webAppSchemaId = 'myalltools-webapp-schema';
+      const webAppSchemaId = 'myalltools-webapp-schema';
 
-    if (meta.isNotFound) {
+      if (meta.isNotFound) {
+        document.title = meta.title;
+        setMetaTag('name', 'robots', 'noindex, nofollow');
+        setMetaTag('name', 'description', meta.description);
+        setMetaTag('property', 'og:title', meta.title);
+        setMetaTag('property', 'og:description', meta.description);
+        setMetaTag('name', 'twitter:title', meta.title);
+        setMetaTag('name', 'twitter:description', meta.description);
+        document.querySelector('link[rel="canonical"]')?.remove();
+        document.querySelectorAll('link[data-hreflang-managed="true"]').forEach((n) => n.remove());
+        document.getElementById(webAppSchemaId)?.remove();
+        return;
+      }
+
+      setMetaTag('name', 'robots', 'index, follow');
       document.title = meta.title;
-      setMetaTag('name', 'robots', 'noindex, nofollow');
       setMetaTag('name', 'description', meta.description);
       setMetaTag('property', 'og:title', meta.title);
       setMetaTag('property', 'og:description', meta.description);
       setMetaTag('name', 'twitter:title', meta.title);
       setMetaTag('name', 'twitter:description', meta.description);
-      document.querySelector('link[rel="canonical"]')?.remove();
+      setMetaTag('property', 'og:url', meta.canonicalUrl);
+
+      let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+      if (!canonicalEl) {
+        canonicalEl = document.createElement('link');
+        canonicalEl.rel = 'canonical';
+        document.head.appendChild(canonicalEl);
+      }
+      canonicalEl.href = meta.canonicalUrl;
+
+      // Update hreflang links for all 9 languages + x-default
       document.querySelectorAll('link[data-hreflang-managed="true"]').forEach((n) => n.remove());
-      document.getElementById(webAppSchemaId)?.remove();
-      return;
+      LANGUAGES.forEach((l) => {
+        const link = document.createElement('link');
+        link.rel = 'alternate';
+        link.hreflang = l.code;
+        link.href = `${SITE_ORIGIN}/${l.code}${meta.suffix}`;
+        link.setAttribute('data-hreflang-managed', 'true');
+        document.head.appendChild(link);
+      });
+      const xDefault = document.createElement('link');
+      xDefault.rel = 'alternate';
+      xDefault.hreflang = 'x-default';
+      xDefault.href = `${SITE_ORIGIN}/en${meta.suffix}`;
+      xDefault.setAttribute('data-hreflang-managed', 'true');
+      document.head.appendChild(xDefault);
+
+      // WebApplication schema
+      let schemaScript = document.getElementById(webAppSchemaId) as HTMLScriptElement | null;
+      if (!schemaScript) {
+        schemaScript = document.createElement('script');
+        schemaScript.id = webAppSchemaId;
+        schemaScript.type = 'application/ld+json';
+        document.head.appendChild(schemaScript);
+      }
+      schemaScript.textContent = JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebApplication',
+        name: 'MyAllTools',
+        url: meta.canonicalUrl,
+        applicationCategory: 'UtilitiesApplication',
+        operatingSystem: 'All',
+        description: meta.description,
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+      });
+
+      loadAds();
+    } catch {
+      // Never fail page rendering on SEO/ad head sync
     }
-
-    setMetaTag('name', 'robots', 'index, follow');
-    document.title = meta.title;
-    setMetaTag('name', 'description', meta.description);
-    setMetaTag('property', 'og:title', meta.title);
-    setMetaTag('property', 'og:description', meta.description);
-    setMetaTag('name', 'twitter:title', meta.title);
-    setMetaTag('name', 'twitter:description', meta.description);
-    setMetaTag('property', 'og:url', meta.canonicalUrl);
-
-    let canonicalEl = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-    if (!canonicalEl) {
-      canonicalEl = document.createElement('link');
-      canonicalEl.rel = 'canonical';
-      document.head.appendChild(canonicalEl);
-    }
-    canonicalEl.href = meta.canonicalUrl;
-
-    // Update hreflang links for all 9 languages + x-default
-    document.querySelectorAll('link[data-hreflang-managed="true"]').forEach((n) => n.remove());
-    LANGUAGES.forEach((l) => {
-      const link = document.createElement('link');
-      link.rel = 'alternate';
-      link.hreflang = l.code;
-      link.href = `${SITE_ORIGIN}/${l.code}${meta.suffix}`;
-      link.setAttribute('data-hreflang-managed', 'true');
-      document.head.appendChild(link);
-    });
-    const xDefault = document.createElement('link');
-    xDefault.rel = 'alternate';
-    xDefault.hreflang = 'x-default';
-    xDefault.href = `${SITE_ORIGIN}/en${meta.suffix}`;
-    xDefault.setAttribute('data-hreflang-managed', 'true');
-    document.head.appendChild(xDefault);
-
-    // WebApplication schema
-    let schemaScript = document.getElementById(webAppSchemaId) as HTMLScriptElement | null;
-    if (!schemaScript) {
-      schemaScript = document.createElement('script');
-      schemaScript.id = webAppSchemaId;
-      schemaScript.type = 'application/ld+json';
-      document.head.appendChild(schemaScript);
-    }
-    schemaScript.textContent = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: 'MyAllTools',
-      url: meta.canonicalUrl,
-      applicationCategory: 'UtilitiesApplication',
-      operatingSystem: 'All',
-      description: meta.description,
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD',
-      },
-    });
-
-    loadAds();
   }, [pathname]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#EFF3F8] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
+    <div className="min-h-screen flex flex-col overflow-x-clip bg-[#EFF3F8] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F8FAFC] transition-colors">
       <Navbar
         lang={route.lang}
         ui={ui}

@@ -41,7 +41,7 @@
           var g = typeof globalThis !== 'undefined' ? globalThis : window;
           if (typeof g.Iterator === 'undefined') {
             var iterProto = Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]()));
-            function IteratorShim() {}
+            var IteratorShim = function () {};
             IteratorShim.prototype = iterProto;
             g.Iterator = IteratorShim;
           }

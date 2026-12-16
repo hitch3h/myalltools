@@ -77,6 +77,10 @@
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   }
 
+  html, body, #root {
+    min-height: 100%;
+  }
+
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
